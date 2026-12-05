@@ -1,0 +1,10 @@
+#!/bin/sh
+# Marqueur de fin d'initramfs (phase init-bottom : disque racine monté, juste avant le passage
+# au vrai système). Installé dans /etc/initramfs-tools/scripts/init-bottom/rsagen_b_fin
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+echo "RSAB initramfs_fin uptime=$(cut -d' ' -f1 /proc/uptime) crng=$(/bin/crngstate)" > /dev/ttyS0 2>/dev/null
+exit 0

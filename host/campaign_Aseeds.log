@@ -1,0 +1,7 @@
+2026-12-05T00:07:12Z essai 1 : boot ok en 25 s
+2026-12-05T00:07:13Z crng init done : [    3.444251] random: crng init done ; marge 120 s (horloge hôte)
+2026-12-05T00:09:13Z lancement de 20000 processus (4 en parallèle)
+2026-12-05T00:10:57Z génération terminée en 103 s (horloge hôte)
+2026-12-05T00:11:05Z rapatrié : 20000 fichiers ; rsagen_failures=0 done=1 
+2026-12-05T00:11:05Z collecte B de ce boot : 1f8199a1-69c8-49fd-8a5e-d1481e0ef426
+2026-12-05T00:11:08Z VM éteinte

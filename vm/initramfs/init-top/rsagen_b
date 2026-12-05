@@ -1,0 +1,34 @@
+#!/bin/sh
+# Cas B-initramfs : génération le plus tôt possible côté espace utilisateur.
+# Phase init-top de l'initramfs (première phase après /init) : /proc, /sys, /dev et /run
+# sont montés, le vrai disque ne l'est pas encore. Les résultats vont dans /run (tmpfs),
+# que Debian déplace vers le vrai système ; rsa-b-collect.service les recopie ensuite sur disque.
+# Marqueurs d'étape « RSAB <étape> uptime=... crng=... » sur le port série (fichier côté hôte).
+# Installé dans /etc/initramfs-tools/scripts/init-top/rsagen_b
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+
+mark() { echo "RSAB $1 uptime=$(cut -d' ' -f1 /proc/uptime) crng=$(/bin/crngstate)" > /dev/ttyS0 2>/dev/null; }
+
+OUT=/run/rsa_study_B/initramfs
+mkdir -p "$OUT"
+mark initramfs_debut
+cat /proc/uptime > "$OUT/script_start_uptime"
+
+# UN SEUL processus (1 graine, 1 clé par taille). Avec 4 processus en parallèle, chacun
+# reste dans la boucle d'attente du noyau (try_to_generate_entropy) et occupe un vCPU ; les
+# 4 vCPU occupés gèlent l'horloge de la VM sous Hyper-V et le boot reste bloqué (> 17 min).
+# rsagen recopie chaque ligne (métadonnées, modules) sur la console série (-m).
+mark avant_lecture
+/bin/rsagen -c B-initramfs -b 256,512,1024 -n 1 -o "$OUT/proc1.txt" -m /dev/ttyS0 2> "$OUT/proc1.log"
+mark apres_lecture
+
+# Étape 7 : sortie brute de /dev/urandom lue juste après la génération (64 Kio par boot)
+cat /proc/uptime > "$OUT/urandom_start_uptime"
+head -c 65536 /dev/urandom > "$OUT/urandom_early.bin"
+cat /proc/uptime > "$OUT/script_end_uptime"
+mark init_top_fin
+exit 0

@@ -1,0 +1,19 @@
+# Cas B-systemd (point intermédiaire) : première génération possible depuis systemd,
+# dès que le disque racine est inscriptible. Même boot que B-initramfs.
+[Unit]
+Description=Etude RSA - generation B-systemd (le plus tot possible sous systemd)
+DefaultDependencies=no
+After=systemd-remount-fs.service
+Before=sysinit.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/local/sbin/rsa_mark.sh systemd_debut
+ExecStartPre=/bin/mkdir -p /run/rsa_study_B/systemd
+ExecStartPre=/bin/sh -c 'cat /proc/uptime > /run/rsa_study_B/systemd/script_start_uptime'
+ExecStart=/bin/sh -c 'for i in 1 2 3 4; do /usr/local/sbin/rsagen -c B-systemd -b 256,512,1024 -n 1 -o /run/rsa_study_B/systemd/proc$$i.txt -m /dev/ttyS0 2> /run/rsa_study_B/systemd/proc$$i.log & done; wait'
+ExecStartPost=/usr/local/sbin/rsa_mark.sh systemd_fin
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

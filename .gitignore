@@ -1,0 +1,15 @@
+# Archives et données brutes : contiennent des modules RSA, jamais dans git
+archives/
+data/raw/
+*.tar.gz
+
+# Fichiers d'état de la campagne B (hôte)
+host/STOP
+host/campaign.lock
+host/nokey_done.count
+
+# Binaires compilés
+src/rsagen
+
+# Sortie brute de l orchestrateur (doublon du journal)
+host/campaign_night.out

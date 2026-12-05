@@ -1,0 +1,2 @@
+cas,bits,modules_etude,graines_etude,doublons_exacts_etude,modules_facteur_commun_etude,temoin_modules_injectes,temoin_modules_detectes,temoin_ok,batch_gcd_secondes
+A,256,20000,1,0,0,40,40,True,0.48

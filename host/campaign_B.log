@@ -1,0 +1,27 @@
+2026-12-04T20:55:06Z cycle 1/1 : ECHEC : pas de /run/rsa_study_done en 300 s ; extinction forcée ; pret_en=302s cycle=485s
+2026-12-04T20:55:06Z fin de campagne
+=== diagnostic sans touche
+2026-12-04T21:18:38Z cycle 1/3 : ECHEC : pas de /run/rsa_study_done en 600 s ; extinction forcée ; touche=0s ssh_en=602s pret_en=602s extinction=184s cycle=786s
+2026-12-04T21:31:42Z cycle 2/3 : ECHEC : pas de /run/rsa_study_done en 600 s ; extinction forcée ; touche=0s ssh_en=601s pret_en=601s extinction=183s cycle=784s
+2026-12-04T21:44:47Z cycle 3/3 : ECHEC : pas de /run/rsa_study_done en 600 s ; extinction forcée ; touche=0s ssh_en=601s pret_en=601s extinction=184s cycle=785s
+2026-12-04T21:44:47Z fin de campagne
+=== diagnostic avec touche toutes les 10 s
+2026-12-04T21:45:15Z cycle 1/1 : ok boot_id=8b678317-2beb-4229-b1b1-71de7cff1446 cles=24 ; touche=10s ssh_en=25s pret_en=25s extinction=3s cycle=28s
+2026-12-04T21:45:15Z fin de campagne
+=== test 1 rsagen, sans touche
+2026-12-04T22:50:34Z reprise : VM allumée, collecte de 48707dab-54d6-4bc9-9d10-d1703587e33e (12 clés)
+2026-12-04T22:50:36Z reprise : extinction propre
+2026-12-04T22:51:04Z [test_1proc_sans_touche] ok boot_id=f3b9a4f5-d2fd-4c21-9779-7c568b7abc4d cles=15 ; touche=0s crng_ready_hote=19s pret_en=25s extinction=propre cycle=28s ; serie: RSAB start 1.52 2.29 RSAB crng_ready 7.09 18.64 
+2026-12-04T22:59:34Z [test_1proc_sans_touche] ECHEC collecte (crng_ready vu, pas de rsa_study_done en 300 s) ; touche=0s crng_ready_hote=18s pret_en=323s extinction=forcée cycle=510s ; serie: RSAB start 1.07 2.01 RSAB crng_ready 2.86 6.78 
+2026-12-04T23:00:01Z [test_1proc_sans_touche] ok boot_id=af93ac2b-7b62-423e-9b29-f288c723f2cf cles=15 ; touche=0s crng_ready_hote=19s pret_en=24s extinction=propre cycle=27s ; serie: RSAB start 0.90 1.20 RSAB crng_ready 2.83 6.35 
+2026-12-05T00:00:36Z [mesure_blocage] boot démarré 2026-12-04T23:00:25Z (1 rsagen, sans touche) : crng_ready non vu après 3600 s ; marqueurs: RSAB start 54.15 1.72 
+=== test rsagen-5 + console serie + marqueurs
+2026-12-05T00:02:21Z reprise : VM allumée, collecte de 74fe539d-2e36-4889-8e96-0530eb1c0739 (15 clés)
+2026-12-05T00:02:24Z reprise : extinction propre
+2026-12-05T00:02:52Z [test_rsagen5] ok boot_id=fe4c9d34-ebb3-487d-b5ff-88977232ff8e cles=15 ; etape=complet ; touche=0s crng_ready_hote=19s pret_en=25s extinction=propre cycle=28s ; marqueurs: RSAB initramfs_debut uptime=0.94 crng=pas_pret(EAGAIN) RSAB avant_lecture uptime=0.95 crng=pas_pret(EAGAIN) RSAB apres_lecture uptime=2.82 crng=pret RSAB init_top_fin uptime=2.83 crng=pret RSAB initramfs_fin uptime=5.07 crng=pret RSAB systemd_debut uptime=6.27 crng=pret RSAB systemd_fin uptime=6.56 crng=pret RSAB collecte_fin uptime=7.93 crng=pret 
+2026-12-05T00:04:30Z [test_rsagen5] BLOQUE crng_ready non vu en 90 s ; etape=avant_script_initramfs ; touche=0s crng_ready_hote=non_vu pret_en=90s extinction=forcée_sans_ssh cycle=98s ; marqueurs: 
+2026-12-05T00:05:03Z [test_rsagen5] ok boot_id=18de75fd-a0f0-4f89-9ca6-7a89a020b49b cles=15 ; etape=complet ; touche=0s crng_ready_hote=19s pret_en=30s extinction=propre cycle=33s ; marqueurs: RSAB initramfs_debut uptime=1.19 crng=pas_pret(EAGAIN) RSAB avant_lecture uptime=1.20 crng=pas_pret(EAGAIN) RSAB apres_lecture uptime=2.82 crng=pret RSAB init_top_fin uptime=2.83 crng=pret RSAB initramfs_fin uptime=5.37 crng=pret RSAB systemd_debut uptime=6.73 crng=pret RSAB systemd_fin uptime=7.14 crng=pret RSAB collecte_fin uptime=8.44 crng=pret 
+2026-12-05T00:11:51Z [A-graines] boot 1f8199a1-69c8-49fd-8a5e-d1481e0ef426 utilisé pour A-graines ; sa collecte B (rsagen-5) est dans data/raw/B/1f8199a1-69c8-49fd-8a5e-d1481e0ef426
+2026-12-05T00:12:34Z orchestrateur démarré (pid 628), heure limite 2026-12-05T13:00:00Z
+2026-12-05T00:14:13Z [principal] BLOQUE crng_ready non vu en 90 s ; etape=pendant_lecture_urandom ; touche=0s crng_ready_hote=non_vu pret_en=90s extinction=forcée_sans_ssh cycle=98s ; marqueurs: RSAB initramfs_debut uptime=1.04 crng=pas_pret(EAGAIN) RSAB avant_lecture uptime=1.04 crng=pas_pret(EAGAIN) 
+2026-12-05T00:14:45Z [principal] ok boot_id=6e757356-a655-4277-a214-b1e33f75921d cles=15 ; etape=complet ; touche=0s crng_ready_hote=18s pret_en=29s extinction=propre cycle=32s ; marqueurs: RSAB initramfs_debut uptime=0.92 crng=pas_pret(EAGAIN) RSAB avant_lecture uptime=0.92 crng=pas_pret(EAGAIN) RSAB apres_lecture uptime=2.93 crng=pret RSAB init_top_fin uptime=2.93 crng=pret RSAB initramfs_fin uptime=5.27 crng=pret RSAB systemd_debut uptime=6.41 crng=pret RSAB systemd_fin uptime=6.76 crng=pret RSAB collecte_fin uptime=8.16 crng=pret 

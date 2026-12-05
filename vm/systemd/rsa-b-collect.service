@@ -1,0 +1,14 @@
+# Recopie sur disque les résultats du cas B (initramfs + systemd) écrits dans /run,
+# avec le tampon complet du noyau, puis signale la fin à l'hôte (/run/rsa_study_done).
+[Unit]
+Description=Etude RSA - collecte des resultats du cas B
+After=local-fs.target rsa-b-systemd.service
+Wants=rsa-b-systemd.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/rsa_b_collect.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

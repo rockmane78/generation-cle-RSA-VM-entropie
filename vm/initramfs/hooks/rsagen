@@ -1,0 +1,11 @@
+#!/bin/sh
+# Hook initramfs-tools : copie rsagen et crngstate (et leurs bibliothèques, via copy_exec)
+# dans l'initramfs. Installé dans /etc/initramfs-tools/hooks/rsagen
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+prereqs) prereqs; exit 0 ;;
+esac
+. /usr/share/initramfs-tools/hook-functions
+copy_exec /usr/local/sbin/rsagen /bin/rsagen
+copy_exec /usr/local/sbin/crngstate /bin/crngstate
