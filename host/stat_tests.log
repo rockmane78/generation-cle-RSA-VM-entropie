@@ -1,0 +1,28 @@
+2026-12-05T13:46:58Z early : 501 captures, 32833536 octets
+2026-12-05T13:48:29Z essai 1 : boot bloqué, extinction forcée
+2026-12-05T13:48:57Z essai 2 : boot ok en 24 s
+2026-12-05T13:48:58Z crng init done : [    2.920277] random: crng init done ; marge 120 s (horloge hôte)
+2026-12-05T13:51:00Z capture après boot : debut_uptime=131.08 realtime=2026-12-05T13:50:58Z crng_init_done=[    2.920277] random: crng init done getrandom_nonblock=pret fin_uptime=131.85 octets=32833536 lectures=501 
+2026-12-05T13:51:00Z boot_id du boot de test : 37e855be-c898-4416-8ecb-59d799d8954b
+2026-12-05T13:51:09Z outils : debconf: unable to initialize frontend: Dialog debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.) debconf: falling back to frontend: Readline debconf: unable to initialize frontend: Readline debconf: (This frontend requires a controlling tty.) debconf: falling back to frontend: Teletype debconf: unable to initialize frontend: Teletype debconf: (This frontend requires a controlling tty.) debconf: falling back to frontend: Noninteractive 0238d2f1d26e120e3cc748ed2d4c674cdc636de37fc4027c76cc2a394fff9157  sts-2_1_2.zip dieharder 3.31.1.4-1.1+b1 -rwxrwxr-x 1 vboxuser vboxuser 121400 Dec  5 14:51 sts/assess 
+2026-12-05T13:51:10Z tests lancés : rsa-sts-early rsa-sts-apres rsa-dh-early rsa-dh-apres rsa-dh-flux
+2026-12-05T13:59:26Z rsa-sts-early : 
+2026-12-05T14:02:08Z rsa-sts-apres : Result=exit-code ExecMainStatus=1 
+2026-12-05T14:02:09Z rsa-dh-early : Result=success ExecMainStatus=0 
+2026-12-05T14:02:18Z rsa-dh-apres : Result=success ExecMainStatus=0 
+2026-12-05T14:02:18Z rsa-dh-flux : Result=success ExecMainStatus=0 
+2026-12-05T14:02:55Z rapatrié dans data/stat/
+2026-12-05T14:02:59Z VM éteinte
+2026-12-05T14:05:47Z flux, essai 1 : boot bloqué, extinction forcée
+2026-12-05T14:07:21Z flux, essai 2 : boot bloqué, extinction forcée
+2026-12-05T14:07:50Z flux, essai 3 : boot ok en 25 s
+2026-12-05T14:07:51Z flux : [    3.368259] random: crng init done ; boot_id c0506e11-40dc-470c-be89-73156ebff015 ; marge 120 s
+2026-12-05T15:50:35Z rsa-dh-flux2 : Result=success ExecMainStatus=0 
+2026-12-05T15:50:35Z flux : 17 résultats rapatriés
+2026-12-05T15:50:38Z VM éteinte
+2026-12-05T15:50:59Z NOTE : rsa-dh-flux2 (-g 501) arrêté à la main à 15:50Z après 17 tests (générateur -g 501 défectueux, voir data/stat/apres/controle_g501_vs_g200.txt) ; la ligne « Result=success » ci-dessus vient de cet arrêt ; sortie gardée dans dieharder_flux_g501_invalide.txt
+2026-12-05T15:51:47Z flux, essai 1 : boot ok en 25 s
+2026-12-05T15:51:47Z flux : [   71.226357] random: crng init done ; boot_id 6620d08d-957e-4fc2-84d2-c87f0b9bda2e ; marge 120 s
+2026-12-05T16:13:15Z rsa-dh-flux-stdin : Result=success ExecMainStatus=0 
+2026-12-05T16:13:15Z flux : 114 résultats rapatriés
+2026-12-05T16:13:24Z VM éteinte

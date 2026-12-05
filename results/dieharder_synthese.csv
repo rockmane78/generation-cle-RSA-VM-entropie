@@ -1,0 +1,5 @@
+jeu,entree,octets_fichier,rembobinages,octets_consommes_estimes,PASSED,WEAK,FAILED,valide
+early,fichier,32833536,6667,218934018048,68,12,24,non (donnees reutilisees)
+apres,fichier,32833536,6667,218934018048,80,10,14,non (donnees reutilisees)
+apres,"flux /dev/urandom (stdin, -g 200)",,0,,112,2,0,oui
+apres,"flux -g 501 (generateur defectueux, arrete)",,0,,12,0,5,non (generateur -g 501 defectueux)

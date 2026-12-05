@@ -13,3 +13,9 @@ src/rsagen
 
 # Sortie brute de l orchestrateur (doublon du journal)
 host/campaign_night.out
+
+# Aléa brut des tests statistiques (32 Mo par jeu, régénérable)
+data/stat/**/*.bin
+
+# Sorties brutes de batch_gcd.py (recopiées dans results/)
+analysis/out/

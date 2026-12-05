@@ -1,0 +1,7 @@
+resultat,etape,boots
+bloque,avant_script_initramfs,15
+bloque,pendant_lecture_urandom,257
+echec_collecte,apres_initramfs(dernier=systemd_fin),25
+echec_collecte,apres_lecture_cle_generee(dernier=init_top_fin),7
+reussi,apres_initramfs(dernier=systemd_fin),11
+reussi,complet,484

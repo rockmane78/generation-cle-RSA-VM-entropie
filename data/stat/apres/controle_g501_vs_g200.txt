@@ -1,0 +1,6 @@
+Contrôle du 2026-12-05 (~15:50Z), boot c0506e11-40dc-470c-be89-73156ebff015, même source /dev/urandom,
+deux processus lancés en parallèle :
+  dieharder -d diehard_parking_lot -g 501                                  -> p = 0.00000000 FAILED
+  head -c 400000000 /dev/urandom | dieharder -d diehard_parking_lot -g 200 -> p = 0.87273794 PASSED
+Conclusion : le générateur intégré « /dev/urandom » de dieharder (-g 501) est défectueux pour les tests
+qui utilisent des réels uniformes ; dieharder_flux_g501_invalide.txt n'est pas interprété.

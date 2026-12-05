@@ -1,0 +1,3 @@
+jeu,octets,sous_tests,sequences,seuils_nist,sous_tests_sous_seuil,lignes_marquees_etoile_par_nist,uniformite_p_inf_0.0001
+debut_de_boot (B-initramfs),32833536,188,250,242/250; 148/154,0,0,0
+apres_boot (A),32833536,188,250,242/250; 135/140,0,0,0

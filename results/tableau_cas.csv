@@ -1,0 +1,8 @@
+groupe,boots,graines,cles_indicatif,graines_avant_init_crng,graines_pendant_init_crng,graines_apres_init_crng,uptime_graine_min_s,uptime_graine_mediane_s,uptime_graine_max_s,messages_uninitialized_urandom_read,graines_doublon_exact,graines_facteur_commun,cles_doublon_exact_indicatif,cles_facteur_commun_indicatif,pq_egal_n_tous
+A,1,4,3000000,0,0,4,62.73,62.73,62.73,0,0,0,0,0,True
+A-graines,1,20000,60000,0,0,20000,131.64,179.48,229.50,0,0,0,0,0,True
+B-initramfs,501,501,1503,0,501,0,0.63,0.93,78.38,0,0,0,0,0,True
+B-initramfs-echec_collecte,32,32,96,0,32,0,0.78,0.94,1.11,0,0,0,0,0,True
+B-systemd,501,2004,6012,0,0,2004,4.62,6.28,574.75,0,0,0,0,0,True
+B-systemd-echec_collecte,25,100,300,0,0,100,5.79,6.21,7.66,0,0,0,0,0,True
+TEMOIN,,120,120,0,0,0,,,,,0,40,0,120,True

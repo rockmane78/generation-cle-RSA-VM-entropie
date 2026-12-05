@@ -150,6 +150,14 @@ calibrer le TSC (`tsc: Marking TSC unstable due to could not calculate TSC khz`)
 Les durées et uptimes mesurés dans la VM sont donc indicatifs ; les débits ci-dessus sont
 chronométrés depuis l'hôte.
 
+L'erreur va aussi dans l'autre sens. À chaque boot, le noyau étalonne le TSC sur le PM timer
+et la fréquence trouvée varie de **23 MHz à 3,1 GHz** selon le boot (< 100 MHz dans 162 des
+507 boots collectés). Quand elle est très basse, l'horloge de l'invité avance trop vite :
+dans 15 boots, l'initramfs démarre à « 30 à 78 s » d'uptime alors que l'hôte voit le CRNG prêt
+à 17-18 s, comme ailleurs (exemple : boot `56197601…`, `tsc: Detected 22.895 MHz`). Les
+colonnes d'uptime des tableaux sont donc en horloge de la VM, à lire avec prudence ; le
+classement des graines par rapport au CRNG ne dépend pas de l'horloge (état `getrandom`).
+
 ## Unité statistique : la graine
 
 OpenSSL 1.0.2u lit 32 octets de `/dev/urandom` **une seule fois par processus** ; toutes les
@@ -182,14 +190,25 @@ Toutes les graines B-initramfs observées sont `seed_vs_crng=pendant` (état `ge
 `pas_pret(EAGAIN)` juste avant la lecture, `pret` juste après), sans aucun message
 `uninitialized urandom read` : aucun programme n'a obtenu d'aléa avant l'initialisation.
 
+Vérification du message `uninitialized urandom read` :
+- `dmesg` complet (depuis `Linux version`) des **507 boots collectés** : **0** message
+  (`crng init done` présent dans les 507) ;
+- compteur relevé par `rsagen` lui-même dans `/dev/kmsg` (qui contient tous les niveaux, même
+  avec `quiet`) avant et après la lecture de chaque graine : **0** pour les 22 641 graines,
+  y compris les 132 des échecs de collecte ;
+- pas de `dmesg` pour : l'ancien A (boot `bb1a732a`, non capturé), les 32 échecs de collecte
+  et les 272 boots bloqués. Pour ceux-ci on n'a que la console série, où `quiet` masque ce
+  message (niveau notice) ; les boots bloqués n'ont de toute façon fini aucune lecture.
+
 **Blocages.** Sous Hyper-V, l'horloge de la VM gèle quand les vCPU travaillent ; la collecte
 de jitter entropy, qui dépend des ticks d'horloge, peut alors durer très longtemps :
 
 - 4 `rsagen` en parallèle dans l'initramfs : boots bloqués > 10 min (4/4) ; une touche
   clavier simulée a débloqué 1 boot sur 2 seulement → abandonnée ;
-- 1 seul `rsagen` : CRNG prêt ≈ 19 s après le démarrage de la VM (horloge hôte) dans les
-  boots réussis ; environ 1 boot sur 2 reste bloqué ; un boot mesuré n'avait toujours pas de
-  CRNG après **1 heure** ;
+- 1 seul `rsagen` : quand le CRNG devient prêt, c'est **17 à 21 s** après le démarrage de la
+  VM (horloge hôte, marqueur `apres_lecture` ; médiane 18 s, 527 boots : 495 réussis + 32
+  échecs de collecte) ; sinon, il n'est toujours pas prêt à 90 s. Aucun boot entre les deux :
+  la distribution est bimodale ;
 - certains blocages surviennent **avant** le script (aucun marqueur sur la console série) :
   ils ne sont pas liés à l'entropie.
 
@@ -205,8 +224,119 @@ atteinte : `avant_script_initramfs`, `avant_lecture_urandom`, `pendant_lecture_u
 **Règle de la campagne.** Pas de touche. Si le marqueur `apres_lecture` n'apparaît pas dans
 les 90 s (horloge hôte), le boot est compté **bloqué**, la VM est éteinte de force et un
 nouveau boot démarre. Un boot bloqué n'a produit aucune clé (la lecture attend) : l'écarter
-ne masque aucune clé faible ; tous les boots bloqués sont comptés et déclarés. Après la
-campagne, 3 boots à attente longue (jusqu'à 1 h) mesurent la durée réelle d'un blocage.
+ne masque aucune clé faible ; tous les boots bloqués sont comptés et déclarés.
+
+**Bilan de la campagne principale** (4 déc. 20:55Z → 5 déc. 13:00Z, 799 boots) :
+
+| Résultat | Boots | Étape atteinte |
+|---|---|---|
+| réussi (données collectées) | 495 | 484 `complet`, 11 `apres_initramfs(dernier=systemd_fin)` |
+| bloqué (CRNG non prêt à 90 s) | 272 | 257 `pendant_lecture_urandom`, 15 `avant_script_initramfs` |
+| échec de collecte (CRNG prêt, `rsa_study_done` absent 120 s après) | 32 | 25 `apres_initramfs(dernier=systemd_fin)`, 7 `apres_lecture_cle_generee(dernier=init_top_fin)` |
+
+Les 32 échecs de collecte ont généré leurs clés : leurs modules ne sont connus que par la
+console série (`data/raw/B_bloques/`) ; ils entrent dans la recherche de collisions mais sur
+des lignes séparées (`B-initramfs-echec_collecte` : 32 graines, toutes `pendant` ;
+`B-systemd-echec_collecte` : 100 graines de 25 boots, toutes `apres_init`).
+
+**Durée d'un blocage.** Les 3 boots à attente longue lancés après la campagne n'ont pas
+bloqué (CRNG prêt à 17-18 s) et ne mesurent donc rien ; il n'en a pas été relancé. On retient :
+un boot sans CRNG après **3600 s** (4 déc., mesure tronquée) et **272 boots > 90 s**.
+
+## Résultats
+
+Tous les tableaux sont dans `results/` (CSV) et les figures dans `results/figures/` (PNG),
+produits par `analysis/batch_gcd.py` puis `analysis/tables.py`. Aucun module n'y figure.
+
+### Collisions (étape 6) : toutes les clés ensemble
+
+Doublons exacts puis Batch GCD sur **tous** les modules à la fois (ancien A, A-graines,
+B-initramfs, B-systemd et modules des échecs de collecte lus sur la console série), un calcul
+par taille : 1 022 637 modules d'étude + 40 du témoin par taille, soit 1 022 677 modules
+distincts (73 s à 256 bits, 185 s à 512 bits, 398 s à 1024 bits sur l'hôte).
+
+| Groupe | Boots | Graines | Clés (indicatif) | Graines / CRNG | Graines avec doublon exact | Graines avec facteur commun |
+|---|---|---|---|---|---|---|
+| A (ancien, rsagen-2) | 1 | 4 | 3 000 000 | 4 après init | 0 | 0 |
+| A-graines | 1 | 20 000 | 60 000 | 20 000 après init | 0 | 0 |
+| B-initramfs | 501 | 501 | 1 503 | 501 pendant | 0 | 0 |
+| B-initramfs, échecs de collecte | 32 | 32 | 96 | 32 pendant | 0 | 0 |
+| B-systemd | 501 | 2 004 | 6 012 | 2 004 après init | 0 | 0 |
+| B-systemd, échecs de collecte | 25 | 100 | 300 | 100 après init | 0 | 0 |
+| **Témoin positif** (synthétique) | — | — | 120 (40 par taille) | — | 0 | **120 / 120** détectés, p·q = n vérifié |
+
+Les 501 boots B comprennent 495 boots de la campagne principale, les 3 boots à attente longue,
+2 boots de test rsagen-5 et le boot de A-graines. Lecture : 35 fichiers rsagen-3/4 écartés,
+0 ligne de console série corrompue, 0 graine en double.
+
+**Aucune collision** : ni module identique, ni premier partagé, dans aucun groupe ni entre
+groupes. Le témoin positif (20 paires partageant un premier, mélangées aux données, à chaque
+taille) prouve que la chaîne détecte ce qu'elle doit détecter.
+
+Lecture : sur cette VM et ce noyau, une génération « le plus tôt possible » ne produit pas de
+clé faible parce que la lecture de `/dev/urandom` **attend** le CRNG (toutes les graines B-initramfs
+sont `pendant`). Le prix est la disponibilité : 272 boots sur 799 restent bloqués plus de 90 s,
+et un a dépassé une heure. Portée statistique : 0 graine touchée sur 533 graines B-initramfs
+(501 + 32) donne, par la règle de trois, une borne supérieure à 95 % d'environ 3/533 ≈ 0,56 %
+pour la proportion de graines B-initramfs en collision ; une proportion plus faible ne peut
+pas être exclue par cette étude.
+
+### Messages `uninitialized urandom read`
+
+**0** : dans les `dmesg` complets des 507 boots collectés, et dans le compteur relevé par
+rsagen dans `/dev/kmsg` avant et après la lecture de chacune des 22 641 graines (y compris les
+132 des échecs de collecte). Pas de `dmesg` pour l'ancien A, les 32 échecs de collecte et les
+272 boots bloqués : seule la console série existe, et `quiet` y masque ce message.
+
+### Tests statistiques sur `/dev/urandom` brut (étape 7)
+
+Les tests portent sur l'aléa brut, pas sur les modules.
+
+| Jeu | Origine | Quantité |
+|---|---|---|
+| début de boot | les 501 captures `head -c 65536 /dev/urandom` de l'initramfs (juste après la graine B-initramfs), concaténées dans l'ordre des boot_id | 32 833 536 octets |
+| après boot | boot `37e855be…` : `crng init done` + 120 s (horloge hôte), 501 lectures `head -c 65536` par des processus séparés | 32 833 536 octets |
+| flux après boot | `cat /dev/urandom \| dieharder -a -g 200` (octets bruts sur l'entrée standard), boot distinct, `crng init done` + 120 s | sans limite |
+
+**NIST SP 800-22 (STS 2.1.2)** : 250 séquences de 10⁶ bits par jeu (31,25 Mo ; le NIST
+conseille au moins 100 séquences de 10⁶ bits pour que les proportions soient interprétables),
+188 sous-tests, α = 0,01. **Aucun échec** dans les deux jeux : aucune proportion sous le seuil
+imprimé par NIST (242/250 ; excursions aléatoires 148/154 en début de boot, 135/140 après boot,
+selon le nombre de séquences ayant assez de cycles), aucune uniformité des p-values < 0,0001.
+Voir `results/nist_synthese.csv` et `results/figures/nist_proportions.png`.
+
+**dieharder 3.31.1** : une suite `dieharder -a` avec les paramètres par défaut consomme
+≈ **219 Go** (le fichier de 32,8 Mo a été rembobiné 6 667 fois, dès le premier test). Les
+résultats sur les fichiers ne sont donc **pas valables** (données réutilisées) et ne sont
+pas interprétés. Pour obtenir 219 Go d'aléa de début de boot à raison de 64 Kio par boot, il
+faudrait environ 3,3 millions de boots : dieharder ne peut pas comparer les deux moments dans
+cette étude. Il est appliqué au seul flux après boot (`results/dieharder_synthese.csv`).
+
+⚠️ **Défaut de l'outil : le générateur `/dev/urandom` intégré à dieharder (`-g 501`) est
+défectueux.** Un premier essai sur le flux (`cat /dev/urandom | dieharder -g 200`) s'est arrêté
+après 7 tests sans message (cause inconnue, le code de sortie n'avait pas été conservé) ; il a
+été remplacé par `-g 501`. Après 17 tests, 5 échouaient avec p = 0 (`parking_lot`, `2dsphere`,
+`3dsphere`, `squeeze`, `sums`), tous fondés sur des réels uniformes, alors qu'ils réussissent sur
+les fichiers issus de `/dev/urandom`. Contrôle, même source, en parallèle :
+`diehard_parking_lot` → p = 0,000 avec `-g 501`, p = 0,873 avec `-g 200`
+(`data/stat/apres/controle_g501_vs_g200.txt`). Le run `-g 501` a été arrêté et n'est pas
+interprété (`data/stat/apres/dieharder_flux_g501_invalide.txt`) ; le flux a été relancé par
+l'entrée standard (`-g 200`) dans un nouveau boot, code de sortie consigné.
+
+**Résultat dieharder sur le flux après boot** (`cat /dev/urandom | dieharder -a -g 200`, boot
+`6620d08d…`, `crng init done` + 120 s à l'horloge hôte) : suite complète, **114 tests, code de
+sortie 0 : 112 PASSED, 2 WEAK, 0 FAILED**. Les deux WEAK (`diehard_birthdays` p = 0,004,
+`sts_serial` ntup 10 p = 0,99992) sont dans ce qu'on attend du hasard : dieharder classe WEAK
+une p-value < 0,005 ou > 0,995, ce qui arrive à environ 1 % des tests même pour un aléa parfait,
+soit un peu plus d'un test attendu sur 114. Les 5 tests qui échouaient avec `-g 501` réussissent
+tous ici (`parking_lot` 0,16, `2dsphere` 0,84, `3dsphere` 0,87, `squeeze` 0,93, `sums` 0,26).
+
+### Figures
+
+- `results/figures/boots_B_etapes.png` : 799 boots de la campagne B par résultat et étape ;
+- `results/figures/crng_pret_boots_B.png` : délai avant CRNG prêt (horloge hôte), bimodal ;
+- `results/figures/uptime_graines.png` : moment de la lecture de chaque graine (horloge VM) ;
+- `results/figures/nist_proportions.png` : proportions NIST, début de boot et après boot.
 
 ## Campagnes et scripts
 
@@ -218,14 +348,16 @@ campagne, 3 boots à attente longue (jusqu'à 1 h) mesurent la durée réelle d'
 | `vm/initramfs/…`, `vm/systemd/…`, `vm/rsa_b_collect.sh`, `vm/rsa_mark.sh` | VM | cas B (génération initramfs, B-systemd, collecte, marqueurs) |
 | `host/run_campaign_B.sh` | hôte | boucle de boots B, reprise après coupure, journal par boot |
 | `host/campaign_night.sh`, `host/start_campaign.ps1`, `host/install_task.ps1` | hôte | orchestration indépendante (tâche planifiée Windows `RSA-Campagne-B`, relancée à l'ouverture de session) |
-| `analysis/batch_gcd.py` | hôte | doublons exacts + Batch GCD (gmpy2) + témoin positif + vérification p·q = n |
+| `analysis/batch_gcd.py` | hôte | toutes sources ensemble (fichiers rsagen + console série) : doublons exacts + Batch GCD (gmpy2) + témoin positif + p·q = n + provenance du module et de son partenaire |
+| `vm/stat_tests.sh`, `host/run_stat_tests.sh` | VM / hôte | étape 7 : capture après boot, NIST STS 2.1.2, dieharder (fichiers et flux) |
+| `analysis/tables.py` | hôte | étape 8 : tableaux CSV et figures PNG (`results/`) |
 
 Le facteur premier p d'une clé de l'étude n'est **jamais** écrit (seulement sa taille et le
 résultat de p·q = n) ; il ne l'est que pour les modules synthétiques du témoin positif.
 
 ## Reproduire
 
-_À compléter au fil des étapes._
+Commandes pour tout refaire sur une machine vierge (hôte Windows + VirtualBox, VM Debian 13).
 
 ### Étape 0 : accès à la VM
 
@@ -279,4 +411,80 @@ Host crypto-vm
     User vboxuser
     IdentityFile ~/.ssh/id_ed25519_crypto_vm
     IdentitiesOnly yes
+```
+
+### Étape 4 : programme de génération
+
+```bash
+# Hôte : copier le dépôt dans la VM (les fins de ligne LF sont imposées par .gitattributes)
+scp -r src vm crypto-vm:rsa-study/
+# VM
+cd ~/rsa-study && sh src/build.sh            # vérifie ldd et la version OpenSSL embarquée
+sudo install -m 755 src/rsagen src/crngstate /usr/local/sbin/
+/usr/local/sbin/rsagen -c A -b 256 -n 2 -o /tmp/essai.txt && grep -c '^K ' /tmp/essai.txt
+```
+
+### Étape 5 : cas B (initramfs + systemd) et console série
+
+```powershell
+# Hôte, VM éteinte : port série COM1 vers un fichier
+VBoxManage modifyvm Crypto --uart1 0x3F8 4 --uartmode1 file "C:\Users\<utilisateur>\VirtualBox VMs\Crypto\serial_ttyS0.log"
+```
+
+```bash
+# VM
+cd ~/rsa-study
+sudo install -m 755 vm/initramfs/hooks/rsagen          /etc/initramfs-tools/hooks/rsagen
+sudo install -m 755 vm/initramfs/init-top/rsagen_b     /etc/initramfs-tools/scripts/init-top/rsagen_b
+sudo install -m 755 vm/initramfs/init-bottom/rsagen_b_fin /etc/initramfs-tools/scripts/init-bottom/rsagen_b_fin
+sudo update-initramfs -u
+sudo install -m 755 vm/rsa_mark.sh vm/rsa_b_collect.sh /usr/local/sbin/
+sudo install -m 644 vm/systemd/rsa-b-systemd.service vm/systemd/rsa-b-collect.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable rsa-b-systemd.service rsa-b-collect.service
+sudo sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash random.trust_cpu=off console=tty0 console=ttyS0,115200n8"/' /etc/default/grub
+sudo update-grub && sudo poweroff
+```
+
+```bash
+# Hôte (Git Bash), VM éteinte
+sh host/run_campaign_Aseeds.sh 20000 4      # témoin A-graines (+ collecte B de ce boot)
+DEADLINE=$(date -d '2026-12-05T13:00:00Z' +%s) sh host/campaign_night.sh   # campagne B
+# ou, pour qu'elle survive à une fermeture de session : powershell -File host/install_task.ps1
+# (tâche « RSA-Campagne-B » ; à désactiver ensuite : Disable-ScheduledTask -TaskName RSA-Campagne-B)
+```
+
+Pour récupérer une VM bloquée au boot : dans GRUB, `e`, ajouter `break=top` à la ligne
+`linux`, puis dans le shell de l'initramfs `rm /scripts/init-top/rsagen_b` et `exit`.
+
+### Étape 6 : collisions (hôte)
+
+```bash
+pip install gmpy2==2.3.2
+for b in 256 512 1024; do
+  python analysis/batch_gcd.py --rsagen A=data/raw/A:rsagen-2 --rsagen A-graines=data/raw/A-graines \
+    --rsagen @cas=data/raw/B --serie=-echec_collecte=data/raw/B_bloques --temoin 20 \
+    --bits $b --sortie analysis/out/collisions_$b
+done
+```
+
+Le code de retour vaut 1 si le témoin positif n'est pas entièrement détecté ou si un facteur
+ne vérifie pas p·q = n.
+
+### Étape 7 : tests statistiques
+
+```bash
+sh host/run_stat_tests.sh lancer      # boot, capture après boot, outils, NIST + dieharder (VM)
+sh host/run_stat_tests.sh rapatrier   # attend la fin, rapports dans data/stat/, éteint la VM
+sh host/run_stat_tests.sh flux        # cat /dev/urandom | dieharder -a -g 200 (nouveau boot)
+```
+
+NIST STS 2.1.2 : `https://csrc.nist.gov/CSRC/media/Projects/Random-Bit-Generation/documents/sts-2_1_2.zip`
+(SHA-256 de l'archive utilisée : `0238d2f1d26e120e3cc748ed2d4c674cdc636de37fc4027c76cc2a394fff9157`),
+compilé dans `~/rsa-study/stat/sts` ; dieharder 3.31.1.4-1.1+b1 (paquet Debian).
+
+### Étape 8 : tableaux et figures
+
+```bash
+pip install matplotlib==3.11.2
+python analysis/tables.py             # écrit results/*.csv et results/figures/*.png
 ```
