@@ -1,0 +1,3 @@
+# Fins de ligne LF partout : les scripts tournent dans la VM Linux et sous Git Bash
+* text=auto eol=lf
+*.ps1 text eol=crlf
