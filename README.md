@@ -156,7 +156,8 @@ et la fréquence trouvée varie de **23 MHz à 3,1 GHz** selon le boot (< 100 MH
 dans 15 boots, l'initramfs démarre à « 30 à 78 s » d'uptime alors que l'hôte voit le CRNG prêt
 à 17-18 s, comme ailleurs (exemple : boot `56197601…`, `tsc: Detected 22.895 MHz`). Les
 colonnes d'uptime des tableaux sont donc en horloge de la VM, à lire avec prudence ; le
-classement des graines par rapport au CRNG ne dépend pas de l'horloge (état `getrandom`).
+classement des graines par rapport au CRNG ne dépend pas de l'horloge (voir « Classement des
+graines par rapport au CRNG » ci-dessous).
 
 ## Unité statistique : la graine
 
@@ -186,9 +187,19 @@ service systemd arrive toujours après l'initialisation. La génération B est d
 **Résultat central : la lecture de `/dev/urandom` attend le CRNG.** Dans le noyau 6.12
 (`drivers/char/random.c`), `urandom_read_iter()` appelle `try_to_generate_entropy()` si le
 CRNG n'est pas prêt ; cette fonction boucle `while (!crng_ready() && !signal_pending(current))`.
-Toutes les graines B-initramfs observées sont `seed_vs_crng=pendant` (état `getrandom`
-`pas_pret(EAGAIN)` juste avant la lecture, `pret` juste après), sans aucun message
+Toutes les graines B-initramfs observées sont `seed_vs_crng=pendant`, sans aucun message
 `uninitialized urandom read` : aucun programme n'a obtenu d'aléa avant l'initialisation.
+
+**Classement des graines par rapport au CRNG.** `rsagen` (`src/rsagen.c`, l. 263-286) relit
+`/dev/kmsg` juste avant et juste après la lecture de `/dev/urandom` et classe la graine
+d'après la présence du message `random: crng init done` : déjà présent avant → `apres_init` ;
+absent avant, présent après → `pendant` (la lecture a attendu) ; absent après → `avant_init`.
+Aux mêmes instants, il relève l'état de `getrandom(1, GRND_NONBLOCK)`, qui ne déclenche pas
+la collecte d'entropie. Ce second indicateur n'entre pas dans le classement ; il le recoupe.
+Il concorde pour les 22 637 graines où les deux sont relevés (dont les 132 des échecs de
+collecte, lues sur la console série) : 22 104 `apres_init` avec `pret` / `pret`, 533 `pendant`
+avec `pas_pret(EAGAIN)` / `pret`. Le premier témoin A (rsagen-2) ne relevait pas `getrandom`. Limite : si `crng init done` avait été chassé du tampon circulaire
+du noyau, une graine tardive serait classée à tort `avant_init` ; aucune ne l'est.
 
 Vérification du message `uninitialized urandom read` :
 - `dmesg` complet (depuis `Linux version`) des **507 boots collectés** : **0** message
